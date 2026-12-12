@@ -11,7 +11,7 @@ export default function GenerateReport() {
   const [error,   setError]   = useState(null);
   const navigate = useNavigate();
 
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
 
   const handleFormSubmit = async (formData) => {
     setLoading(true);

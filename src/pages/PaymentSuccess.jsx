@@ -45,7 +45,7 @@ export default function PaymentSuccess() {
   // Fetch report details if location state was cleared on page refresh
   useEffect(() => {
     if (!state.name && reportId) {
-      const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
       fetch(`${apiBase}/api/reports/${reportId}`)
         .then((res) => res.json())
         .then((data) => {

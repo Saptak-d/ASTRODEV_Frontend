@@ -15,7 +15,7 @@ export default function AdminRoute({ children }) {
   const [status, setStatus] = useState('checking'); // 'checking' | 'ok' | 'unauthorized'
 
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
     const token = localStorage.getItem('admin_token');
 
     const headers = {};

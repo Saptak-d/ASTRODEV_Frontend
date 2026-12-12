@@ -34,7 +34,7 @@ export default function ReportViewer() {
   useEffect(() => {
     // Path B: fetch report metadata when we don't have state or cache
     if (!preUserName && !hasCached) {
-      const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
       axios.get(`${apiBase}/api/reports/${id}`)
         .then(r => setReport(r.data.report))
         .catch(() => setFetchError('यह कुंडली नहीं मिली। कृपया नई कुंडली बनाएं।'))
@@ -68,7 +68,7 @@ export default function ReportViewer() {
 
       if (!blob) {
         // Path B: generate on demand
-        const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+        const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
         setDlError(null);
         const res = await fetch(`${apiBase}/api/reports/${id}/pdf?lang=hindi`);
         if (!res.ok) throw new Error(`Server returned ${res.status}`);

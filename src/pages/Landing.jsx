@@ -37,7 +37,7 @@ export default function Landing() {
     setLoadName(formData.name || '');
     setLoadStep(0);
 
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
     try {
       setLoadStep(1);
       const response = await axios.post(`${apiBase}/api/reports/create`, formData);

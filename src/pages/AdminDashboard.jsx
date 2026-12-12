@@ -36,7 +36,7 @@ export default function AdminDashboard() {
   const [timeNow, setTimeNow] = useState(Date.now());
   const navigate = useNavigate();
 
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend.onrender.com';
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
 
   // Helper to format structured JSON for an order
   const formatUserJson = (o) => ({
