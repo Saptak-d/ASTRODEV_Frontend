@@ -14,6 +14,7 @@ export default function GenerateReport() {
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
 
   const handleFormSubmit = async (formData) => {
+    if (loading) return;
     setLoading(true);
     setError(null);
 
@@ -38,8 +39,10 @@ export default function GenerateReport() {
     } catch (err) {
       console.error('Report creation error:', err);
       setLoading(false);
+      const apiErr = err.response?.data?.error;
+      const errMsg = typeof apiErr === 'string' ? apiErr : apiErr?.message;
       setError(
-        err.response?.data?.error?.message ||
+        errMsg ||
         err.message ||
         'कुंडली विवरण दर्ज करने में समस्या आई। कृपया पुनः प्रयास करें।'
       );

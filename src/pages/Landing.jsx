@@ -32,6 +32,7 @@ export default function Landing() {
   const [loadName, setLoadName] = useState('');
 
   const handleFormSubmit = async (formData) => {
+    if (loading) return;
     setLoading(true);
     setError(null);
     setLoadName(formData.name || '');
@@ -62,7 +63,9 @@ export default function Landing() {
     } catch (err) {
       console.error('Report compilation error:', err);
       setLoading(false);
-      setError(err.response?.data?.error?.message || 'Unable to align with your celestial path.');
+      const apiErr = err.response?.data?.error;
+      const errMsg = typeof apiErr === 'string' ? apiErr : apiErr?.message;
+      setError(errMsg || 'Unable to align with your celestial path.');
     }
   };
 

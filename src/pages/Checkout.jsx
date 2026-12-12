@@ -2,20 +2,57 @@
  * Checkout.jsx
  * ------------
  * Premium checkout page — shown after form submission.
- * Loads the Razorpay Checkout SDK, creates a Razorpay order via the backend,
- * and opens the payment modal. After payment, verifies signature server-side.
+ * Loads the Razorpay Checkout SDK, creates/fetches a Razorpay order via the backend,
+ * opens the payment modal, and verifies payment signature server-side.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
-const AMOUNT_DISPLAY = '₹1';
-const AMOUNT_PAISE = 100;
+const FALLBACK_AMOUNT_PAISE = 100;
+
+const LANGUAGE_LABELS = {
+  english: 'English',
+  hindi: 'Hindi',
+  marathi: 'Marathi',
+  sanskrit: 'Sanskrit',
+  bengali: 'Bengali',
+  tamil: 'Tamil',
+};
+
+function formatLanguageLabel(lang) {
+  if (!lang) return 'Hindi';
+  return LANGUAGE_LABELS[String(lang).toLowerCase()] || 'Hindi';
+}
+
+function formatContactForRazorpay(phone) {
+  if (!phone) return '';
+  const digits = String(phone).replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return digits.length >= 8 ? `+${digits}` : '';
+}
+
+function extractErrorMessage(data, fallback) {
+  if (!data) return fallback;
+  if (typeof data.error === 'string' && data.error) return data.error;
+  if (typeof data.error === 'object' && data.error !== null) {
+    return data.error.message || JSON.stringify(data.error);
+  }
+  if (typeof data.message === 'string' && data.message) return data.message;
+  return fallback;
+}
 
 // Load Razorpay checkout script dynamically
 function loadRazorpayScript() {
   return new Promise((resolve) => {
     if (window.Razorpay) return resolve(true);
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
@@ -34,16 +71,30 @@ export default function Checkout() {
   const [orderData, setOrderData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+
+  const modalActiveRef = useRef(false);
+  const paymentSucceededRef = useRef(false);
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
 
-  // ── Load Razorpay script + create order ──────────────────────────────────
+  // ── Load Razorpay script + create/resume order ────────────────────────────
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
+      if (!reportId) {
+        setError('Missing order reference. Please submit your birth details again.');
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
       try {
         const [scriptOk, orderRes] = await Promise.all([
           loadRazorpayScript(),
@@ -57,26 +108,28 @@ export default function Checkout() {
         if (cancelled) return;
 
         if (!scriptOk) {
-          setError('Razorpay payment script could not be loaded. Please check your internet connection.');
+          setError('Razorpay payment script could not be loaded. Please check your internet connection and retry.');
           setLoading(false);
           return;
         }
 
-        const data = await orderRes.json();
+        const data = await orderRes.json().catch(() => null);
 
-        if (!orderRes.ok) {
-          if (data.configError) {
+        if (!orderRes.ok || !data) {
+          if (data?.configError) {
             setError('Payment gateway is not yet configured. Please contact support.');
-          } else if (data.alreadyPaid) {
-            navigate(`/payment/success?reportId=${reportId}`, { replace: true });
-            return;
           } else {
-            const errStr = (typeof data.error === 'object' && data.error !== null)
-              ? (data.error.message || JSON.stringify(data.error))
-              : (data.error || 'Failed to create payment order. Please try again.');
-            setError(errStr);
+            setError(extractErrorMessage(data, 'Failed to create payment order. Please try again.'));
           }
           setLoading(false);
+          return;
+        }
+
+        if (data.alreadyPaid) {
+          navigate(`/payment/success?reportId=${encodeURIComponent(reportId)}`, {
+            replace: true,
+            state: { ...state, reportId },
+          });
           return;
         }
 
@@ -85,9 +138,9 @@ export default function Checkout() {
           setScriptLoaded(true);
           setLoading(false);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setError('Network error. Please check your connection and try again.');
+          setError('Network error while preparing checkout. Please check your connection and retry.');
           setLoading(false);
         }
       }
@@ -95,126 +148,224 @@ export default function Checkout() {
 
     init();
     return () => { cancelled = true; };
-  }, [reportId]);
+  }, [reportId, apiBase, retryTick]);
+
+  // Resolved display details (router state with backend orderData fallback)
+  const displayName = state.name || orderData?.birthName || orderData?.customerName || '—';
+  const displayDate = state.birthDate || orderData?.birthDate || '—';
+  const displayTime = state.birthTime || orderData?.birthTime || '—';
+  const displayPlace = state.birthPlace || orderData?.birthPlace || '—';
+  const displayLanguage = formatLanguageLabel(state.preferredLanguage || orderData?.preferredLanguage);
+  const amountPaise = orderData?.amount || FALLBACK_AMOUNT_PAISE;
+  const amountDisplay = `₹${(amountPaise / 100).toFixed(amountPaise % 100 === 0 ? 0 : 2)}`;
+
+  // ── Verify payment with retry & webhook fallback check ───────────────────
+  const verifyWithRecovery = useCallback(async (rzpResponse) => {
+    const payload = JSON.stringify({
+      razorpayOrderId: rzpResponse.razorpay_order_id,
+      razorpayPaymentId: rzpResponse.razorpay_payment_id,
+      razorpaySignature: rzpResponse.razorpay_signature,
+      reportId,
+    });
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const verifyRes = await fetch(`${apiBase}/api/payment/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+        });
+
+        const verifyData = await verifyRes.json().catch(() => null);
+
+        if (verifyRes.ok && verifyData?.success) {
+          return { ok: true };
+        }
+
+        // Client 4xx errors (signature mismatch / tampering) should not retry
+        if (verifyRes.status >= 400 && verifyRes.status < 500) {
+          return {
+            ok: false,
+            reason: extractErrorMessage(verifyData, 'Payment verification failed'),
+          };
+        }
+      } catch {
+        // Transient network error — wait briefly and retry
+      }
+
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+
+    // Check if Razorpay webhook already marked the report PAID
+    try {
+      const statusRes = await fetch(`${apiBase}/api/reports/${encodeURIComponent(reportId)}`);
+      const statusData = await statusRes.json().catch(() => null);
+      if (statusRes.ok && statusData?.report?.paymentStatus === 'PAID') {
+        return { ok: true };
+      }
+    } catch {
+      // Ignore fallback status error
+    }
+
+    return {
+      ok: false,
+      reason: 'Could not confirm verification right away. If money was deducted, you will receive an email confirmation shortly.',
+    };
+  }, [apiBase, reportId]);
 
   // ── Open Razorpay modal ───────────────────────────────────────────────────
-  const handlePay = useCallback(async () => {
-    if (!orderData || !scriptLoaded || paying) return;
+  const handlePay = useCallback(() => {
+    if (!orderData || !scriptLoaded || paying || verifying || modalActiveRef.current) return;
+    if (!window.Razorpay) {
+      setError('Payment window is still loading. Please try again.');
+      return;
+    }
+
     setPaying(true);
     setError(null);
+    modalActiveRef.current = true;
+    paymentSucceededRef.current = false;
+
+    const failureState = {
+      reportId,
+      name: displayName !== '—' ? displayName : '',
+      email: orderData.customerEmail || state.email || '',
+      phone: orderData.customerPhone || state.phone || '',
+      birthDate: displayDate !== '—' ? displayDate : '',
+      birthTime: displayTime !== '—' ? displayTime : '',
+      birthPlace: displayPlace !== '—' ? displayPlace : '',
+      preferredLanguage: state.preferredLanguage || orderData.preferredLanguage || 'hindi',
+    };
 
     try {
       const options = {
         key: orderData.keyId,
-        amount: AMOUNT_PAISE,
-        currency: 'INR',
+        amount: amountPaise,
+        currency: orderData.currency || 'INR',
         name: 'AstroDev Kundli',
         description: 'जन्म कुंडली रिपोर्ट · Personalized Kundli Report',
-        image: '/logo.png',
+        image: `${window.location.origin}/favicon.png`,
         order_id: orderData.orderId,
         prefill: {
           name: orderData.customerName || state.name || '',
           email: orderData.customerEmail || state.email || '',
-          contact: orderData.customerPhone || state.phone || '',
+          contact: formatContactForRazorpay(orderData.customerPhone || state.phone),
         },
         theme: { color: '#D4AF37' },
         modal: {
+          confirm_close: true,
           ondismiss: () => {
-            setPaying(false);
+            modalActiveRef.current = false;
+            if (!paymentSucceededRef.current) {
+              setPaying(false);
+            }
           },
         },
         handler: async (response) => {
-          // ── Server-side signature verification ───────────────────────────
-          try {
-            const verifyRes = await fetch(`${apiBase}/api/payment/verify`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-                reportId,
-              }),
-            });
+          paymentSucceededRef.current = true;
+          modalActiveRef.current = false;
+          setPaying(false);
+          setVerifying(true);
 
-            const verifyData = await verifyRes.json();
-
-            if (!verifyRes.ok || !verifyData.success) {
-              navigate('/payment/failed', {
-                state: { reportId, reason: verifyData.error || 'Payment verification failed' },
-              });
-              return;
-            }
-
-            navigate('/payment/success', {
-              state: {
-                reportId,
-                name: orderData.customerName || state.name,
-                email: orderData.customerEmail || state.email,
-                phone: orderData.customerPhone || state.phone,
-                birthDate: state.birthDate,
-                birthTime: state.birthTime,
-                birthPlace: state.birthPlace,
-                preferredLanguage: state.preferredLanguage,
-              },
+          const result = await verifyWithRecovery(response);
+          if (!result.ok) {
+            setVerifying(false);
+            navigate(`/payment/failed?reportId=${encodeURIComponent(reportId)}`, {
+              state: { ...failureState, reason: result.reason },
             });
-          } catch {
-            navigate('/payment/failed', {
-              state: { reportId, reason: 'Verification network error' },
-            });
+            return;
           }
+
+          navigate(`/payment/success?reportId=${encodeURIComponent(reportId)}`, {
+            replace: true,
+            state: {
+              ...failureState,
+              reportId,
+            },
+          });
         },
       };
 
       const rzp = new window.Razorpay(options);
 
       rzp.on('payment.failed', (resp) => {
+        if (paymentSucceededRef.current) return;
+        modalActiveRef.current = false;
         setPaying(false);
-        navigate('/payment/failed', {
-          state: { reportId, reason: resp?.error?.description || 'Payment failed' },
+        navigate(`/payment/failed?reportId=${encodeURIComponent(reportId)}`, {
+          state: {
+            ...failureState,
+            reason: resp?.error?.description || 'Payment failed',
+          },
         });
       });
 
       rzp.open();
-    } catch (err) {
+    } catch {
+      modalActiveRef.current = false;
       setPaying(false);
       setError('Could not open payment window. Please try again.');
     }
-  }, [orderData, scriptLoaded, paying, reportId, state, navigate, apiBase]);
+  }, [
+    orderData,
+    scriptLoaded,
+    paying,
+    verifying,
+    reportId,
+    amountPaise,
+    displayName,
+    displayDate,
+    displayTime,
+    displayPlace,
+    state,
+    navigate,
+    verifyWithRecovery,
+  ]);
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  const displayDate = state.birthDate || '—';
-  const displayTime = state.birthTime || '—';
-  const displayPlace = state.birthPlace || '—';
-  const displayName = state.name || orderData?.customerName || '—';
-
-  // ── Loading ───────────────────────────────────────────────────────────────
-  if (loading) {
+  // ── Loading / Verifying screens ───────────────────────────────────────────
+  if (loading || verifying) {
     return (
-      <div className="min-h-screen bg-[#F5F2E9] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-[#F5F2E9] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <style>{`
           @keyframes omPulse{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
           .om-p{animation:omPulse 2.4s ease-in-out infinite}
         `}</style>
         <div className="om-p text-6xl text-[#D4AF37]" style={{ fontFamily: 'serif' }}>ॐ</div>
-        <p className="text-[#2A1B18] text-xs tracking-[0.3em] uppercase">Preparing Checkout…</p>
+        <p className="text-[#2A1B18] text-xs tracking-[0.3em] uppercase font-bold">
+          {verifying ? 'Verifying Payment Securely…' : 'Preparing Checkout…'}
+        </p>
+        {verifying && (
+          <p className="text-[#6F5D5B] text-xs max-w-xs font-sans">
+            Please do not close or refresh this page while we confirm your transaction.
+          </p>
+        )}
       </div>
     );
   }
 
-  // ── Error state ───────────────────────────────────────────────────────────
+  // ── Fatal Error state (order creation failed) ─────────────────────────────
   if (error && !orderData) {
     return (
-      <div className="min-h-screen bg-[#F5F2E9] flex flex-col items-center justify-center gap-5 px-6 text-center">
+      <div className="min-h-screen bg-[#F5F2E9] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="text-5xl">⚠️</div>
         <h2 className="text-xl font-bold text-[#2A1B18] tracking-widest uppercase">Checkout Error</h2>
-        <p className="text-[#6F5D5B] text-sm max-w-sm">{error}</p>
-        <button
-          onClick={() => navigate('/generate')}
-          className="mt-2 px-8 py-3 bg-[#D4AF37] text-[#1E1410] font-bold rounded-xl text-sm uppercase tracking-wider hover:brightness-110 transition-all shadow-md cursor-pointer"
-        >
-          Go Back
-        </button>
+        <p className="text-[#6F5D5B] text-sm max-w-sm font-sans">{error}</p>
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+          <button
+            onClick={() => setRetryTick((t) => t + 1)}
+            className="px-7 py-3 bg-[#D4AF37] text-[#1E1410] font-bold rounded-xl text-xs uppercase tracking-wider hover:brightness-110 transition-all shadow-md cursor-pointer"
+          >
+            Retry
+          </button>
+          <button
+            onClick={() => navigate('/generate')}
+            className="px-7 py-3 border border-[#D4AF37]/50 text-[#2A1B18] font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-white transition-all cursor-pointer"
+          >
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -271,7 +422,7 @@ export default function Checkout() {
                 <div key={d.en} className="bg-[#FAF9F5] rounded-xl p-2.5 border border-[#EAE6DB]">
                   <span className="text-lg">{d.icon}</span>
                   <p className="text-[7px] text-[#A68015] uppercase tracking-wider font-bold mt-1 font-sans">{d.en}</p>
-                  <p className="text-[9px] font-bold text-[#4E3F3E] mt-0.5 leading-tight font-sans">{d.val}</p>
+                  <p className="text-[9px] font-bold text-[#4E3F3E] mt-0.5 leading-tight font-sans break-words">{d.val}</p>
                 </div>
               ))}
             </div>
@@ -281,11 +432,11 @@ export default function Checkout() {
               <div>
                 <p className="text-[#2A1B18] text-[10px] uppercase tracking-widest font-extrabold font-sans">Personalized Kundli Report</p>
                 <p className="text-[#6F5D5B] text-[9px] mt-0.5 font-sans">
-                  {state.preferredLanguage === 'english' ? 'English' : state.preferredLanguage === 'marathi' ? 'Marathi' : state.preferredLanguage === 'sanskrit' ? 'Sanskrit' : state.preferredLanguage === 'bengali' ? 'Bengali' : state.preferredLanguage === 'tamil' ? 'Tamil' : 'Hindi'} PDF · WhatsApp + Email delivery
+                  {displayLanguage} PDF · WhatsApp + Email delivery
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-extrabold text-[#A68015] font-sans">{AMOUNT_DISPLAY}</p>
+                <p className="text-2xl font-extrabold text-[#A68015] font-sans">{amountDisplay}</p>
                 <p className="text-[#6F5D5B] text-[9px] font-sans">incl. taxes</p>
               </div>
             </div>
@@ -297,7 +448,7 @@ export default function Checkout() {
           <p className="text-[9px] tracking-[0.3em] text-[#A68015] uppercase font-bold mb-3 font-sans">✦ What You Get</p>
           <ul className="space-y-2">
             {[
-              `🔮 Complete Vedic Kundli in ${state.preferredLanguage === 'english' ? 'English' : state.preferredLanguage === 'marathi' ? 'Marathi' : state.preferredLanguage === 'sanskrit' ? 'Sanskrit' : state.preferredLanguage === 'bengali' ? 'Bengali' : state.preferredLanguage === 'tamil' ? 'Tamil' : 'Hindi'}`,
+              `🔮 Complete Vedic Kundli in ${displayLanguage}`,
               '🪐 Planet positions, houses & Nakshatras',
               '📊 Dasha timeline & current period',
               '🧘 Life guidance from Pandit Ji',
@@ -323,7 +474,7 @@ export default function Checkout() {
           <button
             id="pay-now-btn"
             onClick={handlePay}
-            disabled={!scriptLoaded || paying}
+            disabled={!scriptLoaded || paying || verifying}
             className="relative w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-extrabold text-[#1E1410] uppercase tracking-widest text-sm transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed overflow-hidden shadow-lg cursor-pointer"
           >
             {paying ? (
@@ -333,9 +484,9 @@ export default function Checkout() {
             )}
             <span className="relative z-10 flex items-center gap-2 font-sans text-xs sm:text-sm">
               {paying ? (
-                <><span className="animate-spin text-base">⏳</span> Opening Payment…</>
+                <><span className="animate-spin text-base">⏳</span> Waiting for Payment…</>
               ) : (
-                <><span className="text-base">🔐</span> Pay {AMOUNT_DISPLAY} Securely</>
+                <><span className="text-base">🔐</span> Pay {amountDisplay} Securely</>
               )}
             </span>
           </button>

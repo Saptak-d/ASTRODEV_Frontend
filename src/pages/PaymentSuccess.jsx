@@ -2,25 +2,27 @@
  * PaymentSuccess.jsx
  * ------------------
  * Premium success page shown after payment is verified.
+ * Verifies report paymentStatus if loaded directly via URL.
  * Reassures the customer that Pandit Ji is preparing their Kundli.
- * Does NOT expose the PDF URL. Does NOT show a download button.
  */
 
 import React, { useEffect, useState } from 'react';
-import { useLocation, useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useSearchParams, useNavigate, Link } from 'react-router-dom';
 
-// Mask email: soumya@gmail.com → s*****@gmail.com
+// Mask email: soumya@gmail.com → s*****@gmail.com (idempotent if already masked)
 function maskEmail(email) {
-  if (!email) return '—';
+  if (!email || email === '—') return '—';
+  if (email.includes('*')) return email;
   const [local, domain] = email.split('@');
   if (!domain) return email;
   const masked = local[0] + '*'.repeat(Math.max(2, local.length - 1));
   return `${masked}@${domain}`;
 }
 
-// Mask phone: 9876543210 → ******3210
+// Mask phone: 9876543210 → ••••••3210 (idempotent if already masked)
 function maskPhone(phone) {
-  if (!phone) return '—';
+  if (!phone || phone === '—') return '—';
+  if (phone.includes('•')) return phone;
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 4) return '••••';
   return '•'.repeat(digits.length - 4) + digits.slice(-4);
@@ -28,6 +30,7 @@ function maskPhone(phone) {
 
 export default function PaymentSuccess() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const state = location.state || {};
   const reportId = state.reportId || searchParams.get('reportId') || '';
@@ -35,31 +38,55 @@ export default function PaymentSuccess() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(!state.name && !!reportId);
 
-  // Animated countdown for 6-hour delivery promise
+  // Animated countdown for delivery promise
   const [step, setStep] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setStep((s) => (s < 3 ? s + 1 : s)), 900);
     return () => clearInterval(id);
   }, []);
 
-  // Fetch report details if location state was cleared on page refresh
+  // Fetch report details & verify payment status when loaded directly or refreshed
   useEffect(() => {
-    if (!state.name && reportId) {
-      const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
-      fetch(`${apiBase}/api/reports/${reportId}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.report) {
-            setReport(data.report);
-          }
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error('Error fetching report on success page:', err);
-          setLoading(false);
-        });
+    if (!reportId) {
+      setLoading(false);
+      return;
     }
-  }, [reportId, state.name]);
+
+    let cancelled = false;
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
+
+    async function loadReport() {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`${apiBase}/api/reports/${encodeURIComponent(reportId)}`);
+          const data = res.ok ? await res.json().catch(() => null) : null;
+          if (cancelled) return;
+
+          if (data?.report) {
+            if (data.report.paymentStatus !== 'PAID') {
+              navigate(`/checkout/${encodeURIComponent(reportId)}`, { replace: true });
+              return;
+            }
+            setReport(data.report);
+            setLoading(false);
+            return;
+          }
+        } catch (err) {
+          if (attempt === 1) {
+            console.error('Error fetching report on success page:', err);
+          }
+        }
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      }
+      if (!cancelled) setLoading(false);
+    }
+
+    loadReport();
+
+    return () => { cancelled = true; };
+  }, [reportId, navigate]);
 
   if (loading) {
     return (
@@ -94,7 +121,6 @@ export default function PaymentSuccess() {
         @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
         @keyframes omGlow{0%,100%{text-shadow:0 0 20px rgba(212,175,55,.2)}50%{text-shadow:0 0 60px rgba(212,175,55,.8),0 0 20px rgba(212,175,55,.4)}}
         @keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
-        @keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
         @keyframes pulse6{0%,100%{opacity:.6}50%{opacity:1}}
         .fu1{animation:fadeUp .6s ease both}
         .fu2{animation:fadeUp .6s .12s ease both}
@@ -204,7 +230,7 @@ export default function PaymentSuccess() {
               <div key={d.label} className="bg-[#FAF9F5] rounded-xl p-2.5 border border-[#EAE6DB]">
                 <span className="text-base">{d.icon}</span>
                 <p className="text-[7px] text-[#A68015] uppercase tracking-wider font-bold mt-1 font-sans">{d.label}</p>
-                <p className="text-[9px] font-bold text-[#4E3F3E] mt-0.5 leading-tight font-sans">{d.val}</p>
+                <p className="text-[9px] font-bold text-[#4E3F3E] mt-0.5 leading-tight font-sans break-words">{d.val}</p>
               </div>
             ))}
           </div>
