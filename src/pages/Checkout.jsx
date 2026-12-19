@@ -9,7 +9,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
-const FALLBACK_AMOUNT_PAISE = 100;
+const FALLBACK_AMOUNT_PAISE = 9900;
 
 const LANGUAGE_LABELS = {
   english: 'English',
