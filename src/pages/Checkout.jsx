@@ -156,7 +156,7 @@ export default function Checkout() {
   const displayTime = state.birthTime || orderData?.birthTime || '—';
   const displayPlace = state.birthPlace || orderData?.birthPlace || '—';
   const displayLanguage = formatLanguageLabel(state.preferredLanguage || orderData?.preferredLanguage);
-  const amountPaise = orderData?.amount || FALLBACK_AMOUNT_PAISE;
+  const amountPaise = orderData?.amount || state.amountPaise || FALLBACK_AMOUNT_PAISE;
   const amountDisplay = `₹${(amountPaise / 100).toFixed(amountPaise % 100 === 0 ? 0 : 2)}`;
 
   // ── Verify payment with retry & webhook fallback check ───────────────────
