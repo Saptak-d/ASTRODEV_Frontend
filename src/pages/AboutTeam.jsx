@@ -312,6 +312,265 @@ function RealisticBook3D({ book, isSelected, onSelect }) {
   );
 }
 
+const STAGE_DETAILS = [
+  {
+    id: 0,
+    badge: '01 • Input Data',
+    title: 'Birth Date, Time & Coordinates',
+    subtitle: 'Chronological & Geographical Precision',
+    desc: 'Your exact birth date, time, and latitude/longitude enter the pipeline directly—encrypted, private, and never routed to any human intermediary.',
+    tags: ['Date & Exact Time', 'Lat / Lon Coordinates', 'Zero Intermediaries'],
+  },
+  {
+    id: 1,
+    badge: '02 • AstroEngine Core',
+    title: 'Astronomical Math + Shastric Rules',
+    subtitle: 'Lahiri Ayanamsa & Classical Rule Matrix',
+    desc: 'Planetary longitudes are computed mathematically via Swiss Ephemeris and cross-evaluated against codified rules from the five classical Vedic treatises.',
+    tags: ['D1 / D9 / Panchang', 'Vimshottari Dasha', '5 Classical Granths'],
+  },
+  {
+    id: 2,
+    badge: '03 • Direct Output',
+    title: 'Your Complete Kundli Report',
+    subtitle: 'Instant Multi-Language Compilation',
+    desc: 'Your personalized charts, yogas, planetary strengths, and classical remedies are compiled directly into a crisp Kundli PDF in your chosen language.',
+    tags: ['6 Languages', '100% Rule-Faithful', 'Instant PDF Delivery'],
+  },
+];
+
+function SpiralAstroPipeline() {
+  const [activeStage, setActiveStage] = useState(1);
+  const [mouseTilt, setMouseTilt] = useState({ x: 0, y: 0 });
+
+  const handleStageMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setMouseTilt({ x: -py * 8, y: px * 10 });
+  };
+
+  const handleStageLeave = () => {
+    setMouseTilt({ x: 0, y: 0 });
+  };
+
+  const current = STAGE_DETAILS[activeStage];
+
+  return (
+    <div
+      onMouseMove={handleStageMove}
+      onMouseLeave={handleStageLeave}
+      className="relative w-full"
+      style={{ perspective: '1500px' }}
+    >
+      {/* 3D Interactive Stage */}
+      <div
+        className="grid grid-cols-1 lg:grid-cols-[1fr_1.35fr_1fr] items-center gap-6 lg:gap-4 transition-transform duration-300 ease-out"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform: `rotateX(${mouseTilt.x * 0.45}deg) rotateY(${mouseTilt.y * 0.45}deg)`,
+        }}
+      >
+        {/* LEFT WING: 01 INPUT DATA (3D Angled Inward) */}
+        <button
+          type="button"
+          onMouseEnter={() => setActiveStage(0)}
+          onClick={() => setActiveStage(0)}
+          className={`text-left rounded-2xl p-5 border backdrop-blur-md transition-all duration-500 cursor-pointer relative overflow-hidden ${
+            activeStage === 0
+              ? 'bg-gradient-to-br from-[#281912] to-[#170E0A] border-[#E8C868] shadow-[0_20px_45px_rgba(212,175,55,0.2)] scale-[1.03]'
+              : 'bg-[#1A110D]/85 border-[#D4AF37]/30 hover:border-[#D4AF37]/60'
+          }`}
+          style={{
+            transform: activeStage === 0 ? 'translateZ(26px) rotateY(4deg)' : 'translateZ(0px) rotateY(10deg)',
+          }}
+        >
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#D4AF37] bg-[#D4AF37]/15 px-2.5 py-1 rounded-md">
+              01 • Input Data
+            </span>
+            <span className="text-[11px] font-mono text-[#E8C868]/80">LAT / LON</span>
+          </div>
+          <h2 className="text-lg font-bold font-serif text-[#FFF5DC] mb-1.5">
+            Birth Coordinates
+          </h2>
+          <p className="text-xs text-[#C2B7A3] font-sans leading-relaxed mb-3">
+            Date, exact time & geographical coordinates—private and direct.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {['Date', 'Time', 'Coordinates'].map((chip) => (
+              <span
+                key={chip}
+                className="text-[10px] font-sans px-2 py-0.5 rounded bg-[#120B08] border border-[#D4AF37]/25 text-[#E8C868]"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        </button>
+
+        {/* CENTERPIECE: 3D SPIRAL ASTROENGINE ASTROLABE */}
+        <div
+          onMouseEnter={() => setActiveStage(1)}
+          onClick={() => setActiveStage(1)}
+          className="relative flex flex-col items-center justify-center py-4 cursor-pointer group"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {/* Ambient Orbital Glow */}
+          <div
+            className={`absolute w-64 h-64 rounded-full blur-3xl transition-opacity duration-500 pointer-events-none ${
+              activeStage === 1 ? 'bg-[#D4AF37]/25 opacity-100' : 'bg-[#D4AF37]/12 opacity-75'
+            }`}
+          />
+
+          {/* 3D Astrolabe Rings */}
+          <div
+            className="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+            {/* Outer Zodiac Ring (Slow Spin) */}
+            <div
+              className="absolute inset-0 rounded-full border border-dashed border-[#D4AF37]/45 animate-[spin_28s_linear_infinite]"
+              style={{ transform: 'translateZ(4px)' }}
+            >
+              {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+                <span
+                  key={deg}
+                  className="absolute top-1/2 left-1/2 w-1.5 h-1.5 -ml-0.75 -mt-0.75 rounded-full bg-[#E8C868]/80"
+                  style={{ transform: `rotate(${deg}deg) translateY(-120px)` }}
+                />
+              ))}
+            </div>
+
+            {/* 3D Tilted Elliptical Spiral Orbit 1 */}
+            <div
+              className="absolute inset-2 rounded-full border-2 border-[#E8C868]/50 shadow-[0_0_20px_rgba(212,175,55,0.25)] pointer-events-none"
+              style={{
+                transform: 'rotateX(68deg) rotateY(-18deg)',
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              <div className="w-full h-full rounded-full animate-[spin_9s_linear_infinite] relative">
+                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#FFF5DC] shadow-[0_0_12px_#E8C868]" />
+                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#D4AF37] shadow-[0_0_10px_#D4AF37]" />
+              </div>
+            </div>
+
+            {/* 3D Tilted Elliptical Spiral Orbit 2 (Cross-Axis) */}
+            <div
+              className="absolute inset-4 rounded-full border border-[#D4AF37]/40 pointer-events-none"
+              style={{
+                transform: 'rotateX(68deg) rotateY(24deg)',
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              <div className="w-full h-full rounded-full animate-[spin_12s_linear_infinite_reverse] relative">
+                <span className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#F3E5AB] shadow-[0_0_10px_#F3E5AB]" />
+              </div>
+            </div>
+
+            {/* Inner Counter-Rotating Ring */}
+            <div
+              className="absolute inset-8 rounded-full border border-[#D4AF37]/60 animate-[spin_16s_linear_infinite_reverse]"
+              style={{ transform: 'translateZ(14px)' }}
+            />
+
+            {/* Floating 3D Central Core */}
+            <div
+              className={`relative z-10 w-36 h-36 sm:w-40 sm:h-40 rounded-full flex flex-col items-center justify-center text-center p-3 border-2 transition-all duration-500 ${
+                activeStage === 1
+                  ? 'bg-gradient-to-b from-[#2B1B13] to-[#140B08] border-[#F3E5AB] shadow-[0_0_40px_rgba(212,175,55,0.35)] scale-105'
+                  : 'bg-gradient-to-b from-[#221510] to-[#120B08] border-[#D4AF37]/60'
+              }`}
+              style={{ transform: 'translateZ(28px)' }}
+            >
+              <span className="text-[9px] font-sans font-bold uppercase tracking-[0.2em] text-[#E8C868]">
+                02 • Core
+              </span>
+              <div className="text-base sm:text-lg font-bold font-serif text-[#FFF5DC] leading-tight mt-0.5">
+                AstroEngine
+              </div>
+              <div className="w-8 h-px bg-[#D4AF37]/60 my-1.5" />
+              <div className="text-[10px] font-sans text-[#D9D2C5] leading-tight">
+                Ephemeris Math
+                <br />+ 5 Granth Rules
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT WING: 03 DIRECT OUTPUT (3D Angled Inward) */}
+        <button
+          type="button"
+          onMouseEnter={() => setActiveStage(2)}
+          onClick={() => setActiveStage(2)}
+          className={`text-left rounded-2xl p-5 border backdrop-blur-md transition-all duration-500 cursor-pointer relative overflow-hidden ${
+            activeStage === 2
+              ? 'bg-gradient-to-bl from-[#281912] to-[#170E0A] border-[#E8C868] shadow-[0_20px_45px_rgba(212,175,55,0.2)] scale-[1.03]'
+              : 'bg-[#1A110D]/85 border-[#D4AF37]/30 hover:border-[#D4AF37]/60'
+          }`}
+          style={{
+            transform: activeStage === 2 ? 'translateZ(26px) rotateY(-4deg)' : 'translateZ(0px) rotateY(-10deg)',
+          }}
+        >
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#D4AF37] bg-[#D4AF37]/15 px-2.5 py-1 rounded-md">
+              03 • Direct Output
+            </span>
+            <span className="text-[11px] font-mono text-[#E8C868]/80">PDF REPORT</span>
+          </div>
+          <h2 className="text-lg font-bold font-serif text-[#FFF5DC] mb-1.5">
+            Your Kundli Report
+          </h2>
+          <p className="text-xs text-[#C2B7A3] font-sans leading-relaxed mb-3">
+            Compiled directly in your chosen language—faithful to the texts.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {['6 Languages', 'Instant PDF', 'Direct'].map((chip) => (
+              <span
+                key={chip}
+                className="text-[10px] font-sans px-2 py-0.5 rounded bg-[#120B08] border border-[#D4AF37]/25 text-[#E8C868]"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        </button>
+      </div>
+
+      {/* Interactive Live Stage Inspector Bar */}
+      <div className="mt-6 max-w-3xl mx-auto rounded-2xl bg-[#1A110D]/90 border border-[#D4AF37]/35 px-5 py-4 backdrop-blur-md shadow-xl transition-all duration-300">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] bg-[#E8C868] text-[#120B08] px-2.5 py-0.5 rounded">
+              {current.badge}
+            </span>
+            <h3 className="text-base sm:text-lg font-bold font-serif text-[#FFF5DC]">
+              {current.title}
+            </h3>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {STAGE_DETAILS.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setActiveStage(i)}
+                className={`w-6 h-1.5 rounded-full transition-all ${
+                  activeStage === i ? 'bg-[#E8C868] w-10' : 'bg-[#D4AF37]/30 hover:bg-[#D4AF37]/60'
+                }`}
+                aria-label={`Stage ${i + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+        <p className="text-xs sm:text-sm text-[#D9D2C5] font-sans leading-relaxed">
+          {current.desc}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function AboutTeam() {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [bookPage, setBookPage] = useState(0); // 0 = Treatise & Rules, 1 = Sample Shastric Logic
@@ -386,117 +645,8 @@ export default function AboutTeam() {
           </p>
         </div>
 
-        {/* Modern Horizontal 3-Stage Flow (Fits in One View!) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1.3fr_auto_1fr] items-stretch gap-4 lg:gap-3">
-          {/* STAGE 01: BIRTH INPUT */}
-          <div className="rounded-2xl bg-[#1A110D]/90 backdrop-blur-md border border-[#D4AF37]/30 hover:border-[#D4AF37]/60 transition p-5 flex flex-col justify-between shadow-lg">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-md">
-                  01 • Input Data
-                </span>
-                <span className="text-xs text-[#D4AF37]/80 font-mono">LAT / LON</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold font-serif text-[#FFF5DC] mb-2">
-                Birth Date, Time & Coordinates
-              </h2>
-              <p className="text-xs sm:text-sm text-[#C2B7A3] font-sans leading-relaxed">
-                Exact chronological and geographical coordinates entered by you—never routed to any human agent.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[#D4AF37]/15 flex items-center justify-between text-[11px] font-sans text-[#E8C868]/90">
-              <span>100% Private</span>
-              <span>Zero Intermediaries</span>
-            </div>
-          </div>
-
-          {/* FLOW CONNECTOR 1 */}
-          <div className="flex items-center justify-center py-1 lg:py-0">
-            <div className="hidden lg:flex items-center">
-              <div className="w-8 h-[2px] bg-gradient-to-r from-[#D4AF37]/40 to-[#E8C868]" />
-              <div className="w-2.5 h-2.5 rotate-45 border-t-2 border-r-2 border-[#E8C868] -ml-1.5" />
-            </div>
-            <div className="flex lg:hidden flex-col items-center">
-              <div className="w-[2px] h-5 bg-gradient-to-b from-[#D4AF37]/40 to-[#E8C868]" />
-              <div className="w-2 h-2 rotate-45 border-r-2 border-b-2 border-[#E8C868] -mt-1.5" />
-            </div>
-          </div>
-
-          {/* STAGE 02: ASTROENGINE + CLASSICAL RULES */}
-          <div className="rounded-2xl bg-gradient-to-b from-[#251812] to-[#19100C] border border-[#D4AF37]/60 p-5 sm:p-6 flex flex-col justify-between shadow-[0_0_35px_rgba(212,175,55,0.12)]">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#140D0A] bg-[#E8C868] px-2.5 py-1 rounded-md">
-                  02 • AstroEngine Core
-                </span>
-                <span className="text-xs text-[#E8C868] font-mono">LAHIRI AYANAMSA</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold font-serif text-[#FFF5DC] mb-2">
-                Astronomical Math + Shastric Rules
-              </h2>
-              <p className="text-xs sm:text-sm text-[#D9D2C5] font-sans leading-relaxed mb-3.5">
-                Planetary longitudes are computed mathematically and evaluated against codified rules from the five classical treatises below.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-[#120B08]/90 border border-[#D4AF37]/25 p-2.5">
-                  <div className="text-[11px] font-bold font-sans text-[#E8C868]">
-                    Ephemeris Math
-                  </div>
-                  <p className="text-[11px] text-[#B8AC99] font-sans mt-0.5 leading-snug">
-                    Lagna, D1/D9, Nakshatra & Vimshottari Dasha
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#120B08]/90 border border-[#D4AF37]/25 p-2.5">
-                  <div className="text-[11px] font-bold font-sans text-[#E8C868]">
-                    Book Rule Engine
-                  </div>
-                  <p className="text-[11px] text-[#B8AC99] font-sans mt-0.5 leading-snug">
-                    Yogas, Dignities, Doshas & Classical Remedies
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[#D4AF37]/20 flex items-center justify-between text-[11px] font-sans text-[#F3E5AB]">
-              <span>Deterministic Logic</span>
-              <span>5 Classical Granths</span>
-            </div>
-          </div>
-
-          {/* FLOW CONNECTOR 2 */}
-          <div className="flex items-center justify-center py-1 lg:py-0">
-            <div className="hidden lg:flex items-center">
-              <div className="w-8 h-[2px] bg-gradient-to-r from-[#D4AF37]/40 to-[#E8C868]" />
-              <div className="w-2.5 h-2.5 rotate-45 border-t-2 border-r-2 border-[#E8C868] -ml-1.5" />
-            </div>
-            <div className="flex lg:hidden flex-col items-center">
-              <div className="w-[2px] h-5 bg-gradient-to-b from-[#D4AF37]/40 to-[#E8C868]" />
-              <div className="w-2 h-2 rotate-45 border-r-2 border-b-2 border-[#E8C868] -mt-1.5" />
-            </div>
-          </div>
-
-          {/* STAGE 03: DIRECT TO YOU */}
-          <div className="rounded-2xl bg-[#1A110D]/90 backdrop-blur-md border border-[#D4AF37]/30 hover:border-[#D4AF37]/60 transition p-5 flex flex-col justify-between shadow-lg">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-md">
-                  03 • Direct Output
-                </span>
-                <span className="text-xs text-[#D4AF37]/80 font-mono">PDF REPORT</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold font-serif text-[#FFF5DC] mb-2">
-                Your Complete Kundli Report
-              </h2>
-              <p className="text-xs sm:text-sm text-[#C2B7A3] font-sans leading-relaxed">
-                Compiled instantaneously in your chosen language—accurate, transparent, and faithful to the original texts.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[#D4AF37]/15 flex items-center justify-between text-[11px] font-sans text-[#E8C868]/90">
-              <span>6 Languages</span>
-              <span>Instant Delivery</span>
-            </div>
-          </div>
-        </div>
+        {/* Interactive 3D Spiral & Orbital Pipeline */}
+        <SpiralAstroPipeline />
 
         {/* Scroll cue to explore books */}
         <div className="mt-8 text-center">
