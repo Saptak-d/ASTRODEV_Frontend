@@ -110,70 +110,156 @@ const CLASSICAL_BOOKS = [
 ];
 
 function RealisticBook3D({ book, isSelected, onSelect }) {
-  const [tilt, setTilt] = useState({ x: 0, y: -16 });
+  const [isHovered, setIsHovered] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: -18 });
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
     setTilt({
-      x: -py * 14,
-      y: -12 + px * 24,
+      x: -py * 10,
+      y: -6 + px * 16,
     });
   };
 
-  const handleMouseLeave = () => {
-    setTilt({ x: 0, y: isSelected ? -4 : -16 });
+  const handleMouseEnter = () => {
+    setIsHovered(true);
   };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setTilt({ x: 0, y: isSelected ? -8 : -18 });
+  };
+
+  const isOpenInPlace = isHovered;
 
   return (
     <button
       type="button"
       onClick={() => onSelect(book)}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className="group relative flex flex-col items-center text-left focus:outline-none"
-      style={{ perspective: '1200px' }}
+      style={{ perspective: '1300px' }}
     >
       <div
-        className="relative w-32 h-44 sm:w-36 sm:h-52 transition-transform duration-300 ease-out"
+        className="relative w-32 h-44 sm:w-36 sm:h-52 transition-transform duration-500 ease-out"
         style={{
           transformStyle: 'preserve-3d',
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) ${
-            isSelected ? 'translateY(-10px) scale(1.06)' : 'translateY(0px)'
+            isOpenInPlace
+              ? 'translateY(-12px) translateX(10px) scale(1.06)'
+              : isSelected
+              ? 'translateY(-8px) scale(1.04)'
+              : 'translateY(0px)'
           }`,
         }}
       >
-        {/* Front Hardcover */}
+        {/* Inner Base Parchment Page (Revealed when front cover hinges open) */}
         <div
-          className={`absolute inset-0 rounded-r-md rounded-l-sm bg-gradient-to-br ${book.coverGradient} border ${
-            isSelected ? 'border-[#F3E5AB] ring-2 ring-[#D4AF37]/40' : 'border-[#D4AF37]/45'
-          } shadow-[0_18px_32px_rgba(0,0,0,0.75)] flex flex-col justify-between p-3.5 overflow-hidden`}
-          style={{ transform: 'translateZ(12px)' }}
+          className="absolute inset-0.5 rounded-r-md rounded-l-xs bg-gradient-to-br from-[#FAF2E1] via-[#F3E5C8] to-[#E7D4B0] border border-[#C9B38C] p-3 flex flex-col justify-between shadow-inner overflow-hidden"
+          style={{ transform: 'translateZ(8px)' }}
         >
-          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_25%_20%,rgba(255,245,220,0.35),transparent_55%)] pointer-events-none" />
-          <div className="absolute inset-2 border border-[#D4AF37]/40 rounded-sm pointer-events-none" />
+          {/* Subtle Spine Gutter Shadow */}
+          <div className="absolute top-0 bottom-0 left-0 w-3.5 bg-gradient-to-r from-black/20 to-transparent pointer-events-none" />
+          {/* Inner Decorative Frame */}
+          <div className="absolute inset-2 border border-[#8B1E0F]/20 rounded-xs pointer-events-none" />
 
-          <div className="relative z-10 flex items-center justify-between text-[9px] tracking-[0.18em] uppercase text-[#E8C868] font-sans font-bold">
+          <div className="relative z-10 flex items-center justify-between text-[8px] font-sans font-bold uppercase tracking-widest text-[#8B1E0F]">
             <span>{book.folio}</span>
             <span>ॐ</span>
           </div>
 
-          <div className="relative z-10 text-center space-y-1 my-auto px-0.5">
-            <div className="text-[10px] text-[#E8C868]/90 font-serif leading-snug">
+          <div className="relative z-10 my-auto space-y-1.5 pl-1">
+            <div className="text-[9px] font-serif text-[#8B1E0F] font-semibold leading-snug">
               {book.sanskrit}
             </div>
-            <h3 className="text-xs sm:text-[13px] font-bold font-serif text-[#FFF5DC] leading-tight">
-              {book.title}
-            </h3>
-            <div className="w-8 h-px bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent mx-auto my-1" />
-            <p className="text-[10px] text-[#D9D2C5]/80 font-sans italic truncate">
-              {book.author}
+            <p className="text-[8.5px] font-serif italic text-[#3E2A23] leading-snug line-clamp-4">
+              “{book.shloka}”
             </p>
+            <div className="pt-1 border-t border-[#C9B38C]/70 text-[8px] font-sans text-[#5C4438] leading-tight">
+              {book.engineRules[0]}
+            </div>
           </div>
 
-          <div className="relative z-10 text-center text-[8px] tracking-widest uppercase text-[#D4AF37]/80 font-sans">
-            {isSelected ? 'Open Below' : 'Click to Open'}
+          <div className="relative z-10 text-center text-[7.5px] font-sans font-bold uppercase tracking-widest text-[#8B1E0F]">
+            Click to Read Full Granth ↓
+          </div>
+        </div>
+
+        {/* Intermediate Fanning Page (Animates slightly on hover for 3D page-lift depth) */}
+        <div
+          className="absolute inset-0.5 rounded-r-md rounded-l-xs bg-[#F6EBD4]/95 border border-[#D4C09B] pointer-events-none transition-transform duration-500 ease-out"
+          style={{
+            transformOrigin: 'left center',
+            transform: isOpenInPlace
+              ? 'translateZ(10px) rotateY(-26deg)'
+              : 'translateZ(10px) rotateY(0deg)',
+            boxShadow: isOpenInPlace ? '4px 0 12px rgba(0,0,0,0.22)' : 'none',
+          }}
+        />
+
+        {/* Front Hardcover (Hinges open around left spine on hover!) */}
+        <div
+          className={`absolute inset-0 rounded-r-md rounded-l-sm bg-gradient-to-br ${book.coverGradient} border ${
+            isSelected ? 'border-[#F3E5AB] ring-2 ring-[#D4AF37]/40' : 'border-[#D4AF37]/45'
+          } shadow-[0_18px_32px_rgba(0,0,0,0.75)] flex flex-col justify-between p-3.5 overflow-hidden transition-transform duration-700`}
+          style={{
+            transformOrigin: 'left center',
+            transformStyle: 'preserve-3d',
+            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            transform: isOpenInPlace
+              ? 'translateZ(12px) rotateY(-136deg)'
+              : 'translateZ(12px) rotateY(0deg)',
+          }}
+        >
+          {/* Front Cover Face */}
+          <div className="absolute inset-0 flex flex-col justify-between p-3.5" style={{ backfaceVisibility: 'hidden' }}>
+            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_25%_20%,rgba(255,245,220,0.35),transparent_55%)] pointer-events-none" />
+            <div className="absolute inset-2 border border-[#D4AF37]/40 rounded-sm pointer-events-none" />
+
+            <div className="relative z-10 flex items-center justify-between text-[9px] tracking-[0.18em] uppercase text-[#E8C868] font-sans font-bold">
+              <span>{book.folio}</span>
+              <span>ॐ</span>
+            </div>
+
+            <div className="relative z-10 text-center space-y-1 my-auto px-0.5">
+              <div className="text-[10px] text-[#E8C868]/90 font-serif leading-snug">
+                {book.sanskrit}
+              </div>
+              <h3 className="text-xs sm:text-[13px] font-bold font-serif text-[#FFF5DC] leading-tight">
+                {book.title}
+              </h3>
+              <div className="w-8 h-px bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent mx-auto my-1" />
+              <p className="text-[10px] text-[#D9D2C5]/80 font-sans italic truncate">
+                {book.author}
+              </p>
+            </div>
+
+            <div className="relative z-10 text-center text-[8px] tracking-widest uppercase text-[#D4AF37]/80 font-sans">
+              {isSelected ? 'Selected • Hover to Peek' : 'Hover to Open'}
+            </div>
+          </div>
+
+          {/* Inside of Front Cover (Visible when cover swings open) */}
+          <div
+            className="absolute inset-0 bg-gradient-to-br from-[#2B120C] to-[#1A0A06] border border-[#D4AF37]/30 flex flex-col items-center justify-center p-3 text-center"
+            style={{
+              transform: 'rotateY(180deg)',
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            <div className="border border-[#D4AF37]/35 rounded-sm w-full h-full flex flex-col items-center justify-center p-2">
+              <span className="text-lg text-[#D4AF37]/80 font-serif mb-1">ॐ</span>
+              <span className="text-[9px] font-serif text-[#F3E5AB]/90 leading-snug">
+                {book.title}
+              </span>
+              <span className="text-[8px] font-sans text-[#D4AF37]/60 mt-1">
+                {book.era}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -209,8 +295,12 @@ function RealisticBook3D({ book, isSelected, onSelect }) {
 
       {/* Shadow */}
       <div
-        className={`mt-3 h-2.5 rounded-full blur-md transition-all duration-300 ${
-          isSelected ? 'bg-[#D4AF37]/40 w-32' : 'bg-black/70 w-24 group-hover:bg-[#D4AF37]/20'
+        className={`mt-3 h-2.5 rounded-full blur-md transition-all duration-500 ${
+          isOpenInPlace
+            ? 'bg-[#D4AF37]/45 w-36'
+            : isSelected
+            ? 'bg-[#D4AF37]/35 w-32'
+            : 'bg-black/70 w-24'
         }`}
       />
     </button>
