@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 const CLASSICAL_BOOKS = [
@@ -311,15 +311,23 @@ export default function AboutTeam() {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [bookPage, setBookPage] = useState(0); // 0 = Treatise & Rules, 1 = Sample Shastric Logic
   const [flipAnim, setFlipAnim] = useState(false);
+  const readerRef = useRef(null);
 
-  const selectedBook = CLASSICAL_BOOKS[selectedIdx];
+  const selectedBook = selectedIdx !== null ? CLASSICAL_BOOKS[selectedIdx] : null;
 
   const handleSelectBook = (book) => {
     const idx = CLASSICAL_BOOKS.findIndex((b) => b.id === book.id);
+    if (selectedIdx === idx) {
+      setSelectedIdx(null);
+      return;
+    }
     setFlipAnim(true);
     setSelectedIdx(idx);
     setBookPage(0);
-    setTimeout(() => setFlipAnim(false), 260);
+    setTimeout(() => {
+      setFlipAnim(false);
+      readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 220);
   };
 
   const handlePageFlip = (nextPage) => {
@@ -329,13 +337,21 @@ export default function AboutTeam() {
   };
 
   const handlePrevBook = () => {
-    const prev = (selectedIdx - 1 + CLASSICAL_BOOKS.length) % CLASSICAL_BOOKS.length;
-    handleSelectBook(CLASSICAL_BOOKS[prev]);
+    const base = selectedIdx ?? 0;
+    const prev = (base - 1 + CLASSICAL_BOOKS.length) % CLASSICAL_BOOKS.length;
+    setFlipAnim(true);
+    setSelectedIdx(prev);
+    setBookPage(0);
+    setTimeout(() => setFlipAnim(false), 220);
   };
 
   const handleNextBook = () => {
-    const next = (selectedIdx + 1) % CLASSICAL_BOOKS.length;
-    handleSelectBook(CLASSICAL_BOOKS[next]);
+    const base = selectedIdx ?? 0;
+    const next = (base + 1) % CLASSICAL_BOOKS.length;
+    setFlipAnim(true);
+    setSelectedIdx(next);
+    setBookPage(0);
+    setTimeout(() => setFlipAnim(false), 220);
   };
 
   return (
@@ -513,16 +529,21 @@ export default function AboutTeam() {
               <RealisticBook3D
                 key={book.id}
                 book={book}
-                isSelected={selectedBook.id === book.id}
+                isSelected={selectedBook?.id === book.id}
                 onSelect={handleSelectBook}
               />
             ))}
           </div>
 
           {/* INTERACTIVE TWO-PAGE OPEN BOOK SPREAD */}
-          <div className="max-w-5xl mx-auto" style={{ perspective: '1600px' }}>
-            {/* Book Outer Leather Binding */}
-            <div className="rounded-2xl bg-gradient-to-br from-[#3A1B12] via-[#28120B] to-[#1D0C07] p-2.5 sm:p-4 border border-[#D4AF37]/50 shadow-[0_30px_60px_rgba(0,0,0,0.85)]">
+          <div ref={readerRef} className="max-w-5xl mx-auto" style={{ perspective: '1600px' }}>
+            {selectedBook ? (
+              <div
+                className={`rounded-2xl bg-gradient-to-br ${selectedBook.coverGradient} p-2.5 sm:p-4 border border-[#D4AF37]/50 shadow-[0_30px_60px_rgba(0,0,0,0.85)] transition-all duration-300`}
+                style={{
+                  transform: flipAnim ? 'rotateX(8deg) scale(0.97)' : 'rotateX(0deg) scale(1)',
+                }}
+              >
               {/* Two-Page Parchment Spread */}
               <div
                 className={`relative grid grid-cols-1 md:grid-cols-2 rounded-xl overflow-hidden bg-[#F4EAD5] text-[#2A1B18] shadow-inner transition-all duration-300 ${
@@ -600,9 +621,19 @@ export default function AboutTeam() {
                           Sample Principle
                         </button>
                       </div>
-                      <span className="text-[11px] font-sans font-bold text-[#8B1E0F]">
-                        Page {bookPage === 0 ? '02' : '04'}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[11px] font-sans font-bold text-[#8B1E0F]">
+                          Page {bookPage === 0 ? '02' : '04'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedIdx(null)}
+                          className="text-[11px] font-sans font-bold text-[#5C4438] hover:text-[#8B1E0F] px-2 py-0.5 rounded border border-[#C9B38C]"
+                          title="Close Manuscript"
+                        >
+                          ✕ Close
+                        </button>
+                      </div>
                     </div>
 
                     {bookPage === 0 ? (
@@ -663,6 +694,13 @@ export default function AboutTeam() {
                 </div>
               </div>
             </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-[#D4AF37]/30 bg-[#1C120F]/60 py-8 px-6 text-center">
+                <p className="text-sm font-serif text-[#E8C868]">
+                  Select any treatise on the shelf above to open its full manuscript pages.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>
