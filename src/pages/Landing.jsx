@@ -11,7 +11,29 @@ export default function Landing() {
   const [hoveredSector, setHoveredSector] = useState(null);
   const [activeZodiac, setActiveZodiac] = useState(0);
   const [activePlanet, setActivePlanet] = useState(0);
+  const [heroSlide, setHeroSlide] = useState(0); // 0 = Detail Kundli (₹99), 1 = Kundli Milan (₹200)
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [touchStartX, setTouchStartX] = useState(null);
   const { t } = useLanguage();
+
+  // Auto-switch hero showcase every 5 seconds unless user is interacting with the form
+  useEffect(() => {
+    if (heroPaused) return;
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev === 0 ? 1 : 0));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [heroPaused]);
+
+  const handleTouchStart = (e) => setTouchStartX(e.touches[0].clientX);
+  const handleTouchEnd = (e) => {
+    if (touchStartX === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diff) > 45) {
+      setHeroSlide((prev) => (prev === 0 ? 1 : 0));
+    }
+    setTouchStartX(null);
+  };
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -267,37 +289,115 @@ export default function Landing() {
       <div className="absolute top-20 left-6 text-[12rem] text-gray-300 opacity-10 pointer-events-none select-none leading-none">ॐ</div>
       <div className="absolute bottom-40 right-6 text-[10rem] text-gray-300 opacity-10 pointer-events-none select-none leading-none">🔱</div>
 
-      {/* ══════════════════════ HERO ══════════════════════ */}
-      <section className="max-w-[90rem] mx-auto px-6 lg:px-12 py-12 lg:py-6 relative z-10" style={{ minHeight: 'calc(100vh - 57px)' }}>
+      {/* ══════════════════════ HERO (5s Auto-Swipe: Detail Kundli ₹99 <-> Kundli Milan ₹200) ══════════════════════ */}
+      <section
+        className="max-w-[90rem] mx-auto px-6 lg:px-12 py-12 lg:py-6 relative z-10"
+        style={{ minHeight: 'calc(100vh - 57px)' }}
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onFocusCapture={() => setHeroPaused(true)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Left / Right Swipe Controls + Slide Pills */}
+        <div className="flex items-center justify-between gap-3 mb-4 lg:mb-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHeroSlide(0)}
+              className={`px-3 py-1 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition ${
+                heroSlide === 0
+                  ? 'bg-[#2A1B18] text-[#F3E5AB] shadow'
+                  : 'bg-white/70 text-[#5C4438] border border-[#D4AF37]/30 hover:bg-white'
+              }`}
+            >
+              ☸ Detail Kundli • ₹99
+            </button>
+            <button
+              type="button"
+              onClick={() => setHeroSlide(1)}
+              className={`px-3 py-1 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition ${
+                heroSlide === 1
+                  ? 'bg-[#2A1B18] text-[#F3E5AB] shadow'
+                  : 'bg-white/70 text-[#5C4438] border border-[#D4AF37]/30 hover:bg-white'
+              }`}
+            >
+              ⚭ Kundli Milan • ₹200
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHeroSlide((prev) => (prev === 0 ? 1 : 0))}
+              aria-label="Previous Service"
+              className="w-8 h-8 rounded-full bg-white/80 border border-[#D4AF37]/40 text-[#2A1B18] hover:bg-[#2A1B18] hover:text-[#F3E5AB] transition flex items-center justify-center text-sm font-bold shadow-sm cursor-pointer"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              onClick={() => setHeroSlide((prev) => (prev === 0 ? 1 : 0))}
+              aria-label="Next Service"
+              className="w-8 h-8 rounded-full bg-white/80 border border-[#D4AF37]/40 text-[#2A1B18] hover:bg-[#2A1B18] hover:text-[#F3E5AB] transition flex items-center justify-center text-sm font-bold shadow-sm cursor-pointer"
+            >
+              →
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center h-full">
 
-          {/* Left: Hero Copy */}
+          {/* Left: Hero Copy (Switches smoothly between ₹99 Kundli and ₹200 Kundli Milan) */}
           <div className="space-y-6 text-center lg:text-left flex flex-col justify-center h-full py-4">
             <div>
               <span className="inline-block text-[#D4AF37] text-[10px] font-sans font-bold uppercase tracking-[0.25em] border border-[#D4AF37]/30 px-3.5 py-1 rounded-full bg-[#1E1410]/5 mb-3.5">
-                {t('hero.badge')}
+                {heroSlide === 0 ? t('hero.badge') : '36-POINT ASHTAKOOT GUN MILAN • 12-PAGE DOSSIER'}
               </span>
 
               <h1 className="text-5xl md:text-6xl font-black tracking-widest text-[#2A1B18] uppercase leading-none font-serif">
-                ASTRO<span className="gold-shimmer">DEV</span>
+                {heroSlide === 0 ? (
+                  <>ASTRO<span className="gold-shimmer">DEV</span></>
+                ) : (
+                  <>KUNDLI <span className="gold-shimmer">MILAN</span></>
+                )}
               </h1>
             </div>
 
             <p className="text-lg text-[#4A3E3D] italic leading-relaxed max-w-lg mx-auto lg:mx-0 font-serif">
-              {t('hero.tagline')}
+              {heroSlide === 0
+                ? t('hero.tagline')
+                : t('services.milan.desc')}
             </p>
 
             {/* Feature bullets */}
             <div className="grid grid-cols-2 gap-2.5 max-w-md mx-auto lg:mx-0">
-              {heroFeatures.map(item => (
-                <div key={item.nameKey} className="flex items-start gap-2.5 p-2 bg-white/60 border border-[#D4AF37]/15 rounded-lg text-left shadow-sm hover:border-[#D4AF37]/40 hover:bg-white transition-all group duration-300">
-                  <span className="text-[#D4AF37] text-sm mt-0.5 group-hover:scale-110 transition-transform">✦</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#2A1B18] font-sans leading-none mb-0.5">{t(item.nameKey)}</h4>
-                    <p className="text-[9px] text-gray-500 font-sans tracking-wide leading-none">{t(item.descKey)}</p>
+              {heroSlide === 0 ? (
+                heroFeatures.map(item => (
+                  <div key={item.nameKey} className="flex items-start gap-2.5 p-2 bg-white/60 border border-[#D4AF37]/15 rounded-lg text-left shadow-sm hover:border-[#D4AF37]/40 hover:bg-white transition-all group duration-300">
+                    <span className="text-[#D4AF37] text-sm mt-0.5 group-hover:scale-110 transition-transform">✦</span>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#2A1B18] font-sans leading-none mb-0.5">{t(item.nameKey)}</h4>
+                      <p className="text-[9px] text-gray-500 font-sans tracking-wide leading-none">{t(item.descKey)}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                [
+                  { title: '36-Guna Ashtakoot', sub: '8-Koot Radar & Matrix' },
+                  { title: 'Manglik & Bhanga', sub: 'Lagna, Moon & Venus Audit' },
+                  { title: 'Dual D-1 & D-9', sub: 'Side-by-Side Charts' },
+                  { title: '6 Languages', sub: 'HI, EN, BN, SA, MR, TA' },
+                ].map(item => (
+                  <div key={item.title} className="flex items-start gap-2.5 p-2 bg-white/60 border border-[#D4AF37]/15 rounded-lg text-left shadow-sm hover:border-[#D4AF37]/40 hover:bg-white transition-all group duration-300">
+                    <span className="text-[#D4AF37] text-sm mt-0.5">✦</span>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#2A1B18] font-sans leading-none mb-0.5">{item.title}</h4>
+                      <p className="text-[9px] text-gray-500 font-sans tracking-wide leading-none">{item.sub}</p>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             {/* Premium Price Tag Badge */}
@@ -306,28 +406,82 @@ export default function Landing() {
                 <div className="absolute top-0 right-0 w-24 h-24 bg-[#D4AF37]/5 rounded-full blur-xl pointer-events-none"></div>
                 <div>
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-2xl font-extrabold text-[#D4AF37] font-sans tracking-tight">₹99</span>
-                    <span className="text-xs text-gray-400 line-through font-sans">₹499</span>
+                    <span className="text-2xl font-extrabold text-[#D4AF37] font-sans tracking-tight">
+                      {heroSlide === 0 ? '₹99' : '₹200'}
+                    </span>
+                    <span className="text-xs text-gray-400 line-through font-sans">
+                      {heroSlide === 0 ? '₹499' : '₹799'}
+                    </span>
                   </div>
-                  <p className="text-[10px] text-amber-100/60 font-sans tracking-wide uppercase mt-0.5">{t('hero.price.label')}</p>
+                  <p className="text-[10px] text-amber-100/60 font-sans tracking-wide uppercase mt-0.5">
+                    {heroSlide === 0 ? t('hero.price.label') : 'COMPLETE 12-PAGE MILAN PDF'}
+                  </p>
                 </div>
                 <div className="bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[9px] font-sans font-bold uppercase tracking-widest px-2.5 py-1 rounded-full shadow-[0_0_10px_rgba(212,175,55,0.05)]">
-                  {t('hero.price.off')}
+                  {heroSlide === 0 ? t('hero.price.off') : '75% OFF'}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right: Direct Kundli Form */}
+          {/* Right: Direct Kundli Form (Slide 0) OR Kundli Milan Quick-Launch Card (Slide 1) */}
           <div className="flex justify-center lg:justify-end items-center relative w-full">
             <div className="absolute inset-0 bg-[#D4AF37] opacity-10 blur-[120px] rounded-full pointer-events-none"></div>
             <div className="relative z-20 w-full max-w-xl">
-              {error && (
-                <div className="absolute -top-12 left-0 right-0 bg-red-50 border border-red-200 text-red-800 p-2 rounded text-xs text-center shadow">
-                  <strong>Error:</strong> {error}
+              {heroSlide === 0 ? (
+                <>
+                  {error && (
+                    <div className="absolute -top-12 left-0 right-0 bg-red-50 border border-red-200 text-red-800 p-2 rounded text-xs text-center shadow">
+                      <strong>Error:</strong> {error}
+                    </div>
+                  )}
+                  <BirthForm onSubmit={handleFormSubmit} loading={loading} />
+                </>
+              ) : (
+                <div className="bg-white border border-[#D4AF37]/35 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 text-left">
+                  <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-4">
+                    <div>
+                      <span className="text-[10px] font-sans font-bold uppercase tracking-[0.22em] text-[#8B1E0F]">
+                        Sacred Compatibility Dossier
+                      </span>
+                      <h3 className="text-2xl font-extrabold font-serif text-[#2A1B18] mt-1">
+                        Kundli Milan (Gun Milan)
+                      </h3>
+                    </div>
+                    <span className="text-3xl text-[#D4AF37]">⚭</span>
+                  </div>
+
+                  <p className="text-sm text-[#4A3E3D] font-sans leading-relaxed">
+                    Compare both partners&apos; exact birth charts with our deterministic AstroEngine and receive a
+                    12-page Vedic compatibility dossier in your chosen language.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-sans text-[#2A1B18]">
+                    {[
+                      '✓ 36-Point Ashtakoot Matrix',
+                      '✓ Manglik, Nadi & Bhakoot Audit',
+                      '✓ Side-by-Side D-1 & D-9 Charts',
+                      '✓ Cross-Chart Synastry & Dasha',
+                    ].map((pt) => (
+                      <div key={pt} className="bg-[#FAF8F5] border border-[#E6DFD1] rounded-xl px-3.5 py-2.5 font-semibold">
+                        {pt}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 flex flex-col gap-2">
+                    <Link
+                      to="/kundli-matching"
+                      className="w-full text-center py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#2A1B18] to-[#4A2511] text-[#F3E5AB] font-sans font-bold text-sm tracking-wider uppercase shadow-lg hover:brightness-110 transition"
+                    >
+                      {t('services.milan.cta')} • ₹200 →
+                    </Link>
+                    <p className="text-[10px] text-center text-[#9A8B7A] font-sans">
+                      Enter both partners&apos; details on the next screen • Instant Razorpay checkout
+                    </p>
+                  </div>
                 </div>
               )}
-              <BirthForm onSubmit={handleFormSubmit} loading={loading} />
             </div>
           </div>
         </div>
