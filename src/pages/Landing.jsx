@@ -150,7 +150,11 @@ export default function Landing() {
       subKey: 'services.milan.sub',
       icon: '⚭',
       descKey: 'services.milan.desc',
-      disabled: true
+      ctaKey: 'services.milan.cta',
+      link: '/kundli-matching',
+      price: '₹200',
+      origPrice: '₹799',
+      active: true
     },
     {
       id: 'varshphal',
@@ -382,8 +386,8 @@ export default function Landing() {
                     <div className="space-y-3">
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-extrabold text-[#D4AF37] font-sans">₹99</span>
-                          <span className="text-xs text-gray-600 line-through font-sans">₹499</span>
+                          <span className="text-2xl font-extrabold text-[#D4AF37] font-sans">{service.price || '₹99'}</span>
+                          <span className="text-xs text-gray-600 line-through font-sans">{service.origPrice || '₹499'}</span>
                         </div>
                         <span className="text-[9px] font-sans font-bold uppercase tracking-wider bg-green-900/40 text-green-400 border border-green-700/40 px-2 py-0.5 rounded-full">{t('services.off')}</span>
                       </div>

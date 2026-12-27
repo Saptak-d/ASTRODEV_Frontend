@@ -278,7 +278,7 @@ export default function KundliMatching() {
           birthPlace: `${partnerA.birthPlace.trim()} / ${partnerB.birthPlace.trim()}`,
           preferredLanguage,
           serviceType: 'kundli_matching',
-          amountPaise: 100,
+          amountPaise: 20000,
         },
       });
     } catch (err) {
@@ -297,7 +297,7 @@ export default function KundliMatching() {
         <div className="text-center mb-8">
           <div className="text-3xl text-[#D4AF37] mb-2" style={{ fontFamily: 'serif' }}>ॐ</div>
           <span className="inline-block text-[11px] font-bold uppercase tracking-[0.22em] text-[#8B1E0F] bg-[#EFE6D5] px-3 py-1 rounded-full mb-2">
-            36-Point Ashtakoot Gun Milan • ₹1
+            36-Point Ashtakoot Gun Milan • ₹200
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-serif tracking-wide text-[#2A1B18] uppercase">
             Kundli Matching (Janam Patrika Milan)
@@ -402,7 +402,7 @@ export default function KundliMatching() {
                 {loading
                   ? 'Creating Matching Order...'
                   : isFormValid
-                  ? 'Proceed to Kundli Matching • ₹1 →'
+                  ? 'Proceed to Kundli Matching • ₹200 →'
                   : 'Fill All Fields for Both Partners to Continue'}
               </button>
               <p className="text-[11px] text-[#9A8B7A]">
