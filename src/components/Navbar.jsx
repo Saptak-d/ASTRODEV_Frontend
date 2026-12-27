@@ -121,7 +121,7 @@ export default function Navbar() {
                     className="block px-4 py-2.5 text-xs font-sans font-bold tracking-wider hover:bg-[#D4AF37] hover:text-[#1E1410] text-[#F5F2E9] transition uppercase flex items-center justify-between group"
                   >
                     <span className="flex items-center gap-2"><span className="text-[#D4AF37] group-hover:text-[#1E1410] text-sm">⚭</span> {t('nav.milan')}</span>
-                    <span className="text-[9px] bg-[#D4AF37]/20 text-[#D4AF37] group-hover:bg-[#1E1410]/20 group-hover:text-[#1E1410] px-1.5 py-0.5 rounded border border-[#D4AF37]/40 font-bold">₹200</span>
+                    <span className="text-[9px] bg-[#D4AF37]/20 text-[#D4AF37] group-hover:bg-[#1E1410]/20 group-hover:text-[#1E1410] px-1.5 py-0.5 rounded border border-[#D4AF37]/40 font-bold">₹1</span>
                   </Link>
                   <div className="px-4 py-2 text-[10.5px] font-sans text-[#EAE6DB] uppercase tracking-wider cursor-not-allowed opacity-80 flex items-center justify-between">
                     <span className="flex items-center gap-2"><span>⏳</span> {t('nav.varshaphal')}</span>
@@ -243,7 +243,7 @@ export default function Navbar() {
                 className="hover:text-[#D4AF37] transition font-sans text-xs tracking-wider flex items-center justify-between uppercase font-bold text-[#F5F2E9]"
               >
                 <span className="flex items-center gap-2"><span>⚭</span> {t('nav.milan')}</span>
-                <span className="text-[9px] bg-[#D4AF37]/20 text-[#D4AF37] px-1.5 py-0.5 rounded border border-[#D4AF37]/40 font-bold">₹200</span>
+                <span className="text-[9px] bg-[#D4AF37]/20 text-[#D4AF37] px-1.5 py-0.5 rounded border border-[#D4AF37]/40 font-bold">₹1</span>
               </Link>
               <span className="text-[#EAE6DB]/70 font-sans text-xs tracking-wider flex items-center justify-between opacity-80 cursor-not-allowed">
                 <span className="flex items-center gap-2"><span>⏳</span> {t('nav.varshaphal')}</span>

@@ -58,7 +58,10 @@ export default function PaymentSuccess() {
     async function loadReport() {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const res = await fetch(`${apiBase}/api/reports/${encodeURIComponent(reportId)}`);
+          let res = await fetch(`${apiBase}/api/reports/${encodeURIComponent(reportId)}`);
+          if (res.status === 404) {
+            res = await fetch(`${apiBase}/api/matching/${encodeURIComponent(reportId)}`);
+          }
           const data = res.ok ? await res.json().catch(() => null) : null;
           if (cancelled) return;
 

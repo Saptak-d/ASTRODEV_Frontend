@@ -38,21 +38,55 @@ export default function AdminDashboard() {
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://astrodev-backend-hgn4.onrender.com';
 
-  // Helper to format structured JSON for an order
-  const formatUserJson = (o) => ({
-    name: o.name || '',
-    email: o.email || '',
-    phone: o.phone || '',
-    gender: o.gender || 'Not specified',
-    preferredLanguage: o.preferredLanguage || 'hindi',
-    birthDate: o.birthDate ? (typeof o.birthDate === 'string' ? o.birthDate.split('T')[0] : new Date(o.birthDate).toISOString().split('T')[0]) : '',
-    birthTime: o.birthTime || '',
-    birthPlace: o.birthPlace || '',
-    coordinates: {
-      latitude: o.latitude !== null && o.latitude !== undefined ? o.latitude : null,
-      longitude: o.longitude !== null && o.longitude !== undefined ? o.longitude : null,
+  // Helper to format structured JSON for an order (single Kundli OR dual-partner Kundli Matching)
+  const formatUserJson = (o) => {
+    const fmtDob = (d) => (d ? (typeof d === 'string' ? d.split('T')[0] : new Date(d).toISOString().split('T')[0]) : '');
+    if (o.serviceType === 'kundli_matching' && o.partnerB) {
+      return {
+        serviceType: 'kundli_matching',
+        email: o.email || '',
+        phone: o.phone || '',
+        preferredLanguage: o.preferredLanguage || 'hindi',
+        partnerA: {
+          name: o.name || '',
+          gender: o.gender || 'Not specified',
+          birthDate: fmtDob(o.birthDate),
+          birthTime: o.birthTime || '',
+          birthPlace: o.birthPlace || '',
+          coordinates: {
+            latitude: o.latitude ?? null,
+            longitude: o.longitude ?? null,
+          },
+        },
+        partnerB: {
+          name: o.partnerB.name || '',
+          gender: o.partnerB.gender || 'Not specified',
+          birthDate: fmtDob(o.partnerB.birthDate),
+          birthTime: o.partnerB.birthTime || '',
+          birthPlace: o.partnerB.birthPlace || '',
+          coordinates: {
+            latitude: o.partnerB.latitude ?? null,
+            longitude: o.partnerB.longitude ?? null,
+          },
+        },
+      };
     }
-  });
+
+    return {
+      name: o.name || '',
+      email: o.email || '',
+      phone: o.phone || '',
+      gender: o.gender || 'Not specified',
+      preferredLanguage: o.preferredLanguage || 'hindi',
+      birthDate: fmtDob(o.birthDate),
+      birthTime: o.birthTime || '',
+      birthPlace: o.birthPlace || '',
+      coordinates: {
+        latitude: o.latitude !== null && o.latitude !== undefined ? o.latitude : null,
+        longitude: o.longitude !== null && o.longitude !== undefined ? o.longitude : null,
+      },
+    };
+  };
 
   const handleCopyJson = (o, e) => {
     if (e) e.stopPropagation();
@@ -386,13 +420,24 @@ export default function AdminDashboard() {
                       
                       {/* ID / Name */}
                       <td className="py-4 px-4">
-                        <p className="font-extrabold text-[#F5F2E9] text-sm">{o.name}</p>
+                        <p className="font-extrabold text-[#F5F2E9] text-sm">
+                          {o.serviceType === 'kundli_matching' && o.partnerB?.name
+                            ? `${o.name} & ${o.partnerB.name}`
+                            : o.name}
+                        </p>
                         <p className="text-[9px] font-mono text-[#D4AF37] mt-0.5">
                           Ref: {o.id.split('-')[0].toUpperCase()}
                         </p>
-                        <span className="text-[8px] px-1.5 py-0.5 mt-1 inline-block rounded bg-[#D4AF37]/10 border border-[#D4AF37]/20 text-[#D4AF37]">
-                          {o.gender || 'Not specified'}
-                        </span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          <span className="text-[8px] px-1.5 py-0.5 inline-block rounded bg-[#D4AF37]/10 border border-[#D4AF37]/20 text-[#D4AF37]">
+                            {o.gender || 'Not specified'}
+                          </span>
+                          {o.serviceType === 'kundli_matching' && (
+                            <span className="text-[8px] px-1.5 py-0.5 inline-block rounded bg-purple-500/15 border border-purple-400/30 text-purple-300 font-bold uppercase">
+                              Kundli Matching
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Contacts */}
@@ -407,6 +452,12 @@ export default function AdminDashboard() {
                         <p className="text-[#9A8B7A] text-[10px] mt-0.5">
                           {o.birthDate ? o.birthDate.split('T')[0] : ''} &bull; {o.birthTime}
                         </p>
+                        {o.serviceType === 'kundli_matching' && o.partnerB && (
+                          <p className="text-[#9A8B7A] text-[10px] mt-1 border-t border-[#D4AF37]/10 pt-1">
+                            <span className="text-[#D4AF37] font-semibold">P2:</span> {o.partnerB.birthPlace} &bull;{' '}
+                            {o.partnerB.birthDate ? String(o.partnerB.birthDate).split('T')[0] : ''} &bull; {o.partnerB.birthTime}
+                          </p>
+                        )}
                         <span className="text-[8px] px-1.5 py-0.5 mt-1 inline-block rounded bg-[#2A1B18] border border-[#D4AF37]/20 text-[#C9B99A] uppercase">
                           🌐 {o.preferredLanguage || 'hindi'}
                         </span>
