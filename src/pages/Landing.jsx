@@ -289,13 +289,10 @@ export default function Landing() {
       <div className="absolute top-20 left-6 text-[12rem] text-gray-300 opacity-10 pointer-events-none select-none leading-none">ॐ</div>
       <div className="absolute bottom-40 right-6 text-[10rem] text-gray-300 opacity-10 pointer-events-none select-none leading-none">🔱</div>
 
-      {/* ══════════════════════ HERO (5s Auto-Swipe: Detail Kundli ₹99 <-> Kundli Milan ₹200) ══════════════════════ */}
+      {/* ══════════════════════ HERO (5s Auto-Swipe: Your Kundli ₹99 <-> Kundli Milan ₹200) ══════════════════════ */}
       <section
         className="max-w-[90rem] mx-auto px-6 lg:px-12 py-12 lg:py-6 relative z-10"
         style={{ minHeight: 'calc(100vh - 57px)' }}
-        onMouseEnter={() => setHeroPaused(true)}
-        onMouseLeave={() => setHeroPaused(false)}
-        onFocusCapture={() => setHeroPaused(true)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -305,18 +302,18 @@ export default function Landing() {
             <button
               type="button"
               onClick={() => setHeroSlide(0)}
-              className={`px-3 py-1 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition cursor-pointer ${
                 heroSlide === 0
                   ? 'bg-[#2A1B18] text-[#F3E5AB] shadow'
                   : 'bg-white/70 text-[#5C4438] border border-[#D4AF37]/30 hover:bg-white'
               }`}
             >
-              ☸ Detail Kundli • ₹99
+              ☸ Your Kundli • ₹99
             </button>
             <button
               type="button"
               onClick={() => setHeroSlide(1)}
-              className={`px-3 py-1 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-sans font-bold tracking-wider uppercase transition cursor-pointer ${
                 heroSlide === 1
                   ? 'bg-[#2A1B18] text-[#F3E5AB] shadow'
                   : 'bg-white/70 text-[#5C4438] border border-[#D4AF37]/30 hover:bg-white'
@@ -357,7 +354,7 @@ export default function Landing() {
 
               <h1 className="text-5xl md:text-6xl font-black tracking-widest text-[#2A1B18] uppercase leading-none font-serif">
                 {heroSlide === 0 ? (
-                  <>ASTRO<span className="gold-shimmer">DEV</span></>
+                  <>YOUR <span className="gold-shimmer">KUNDLI</span></>
                 ) : (
                   <>KUNDLI <span className="gold-shimmer">MILAN</span></>
                 )}
@@ -427,7 +424,11 @@ export default function Landing() {
           {/* Right: Direct Kundli Form (Slide 0) OR Kundli Milan Quick-Launch Card (Slide 1) */}
           <div className="flex justify-center lg:justify-end items-center relative w-full">
             <div className="absolute inset-0 bg-[#D4AF37] opacity-10 blur-[120px] rounded-full pointer-events-none"></div>
-            <div className="relative z-20 w-full max-w-xl">
+            <div
+              className="relative z-20 w-full max-w-xl"
+              onFocusCapture={() => setHeroPaused(true)}
+              onBlurCapture={() => setHeroPaused(false)}
+            >
               {heroSlide === 0 ? (
                 <>
                   {error && (
