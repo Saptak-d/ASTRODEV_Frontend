@@ -53,8 +53,13 @@ export default function Navbar() {
   return (
     <nav className="bg-[#2A1B18] text-[#F5F2E9] border-b-2 border-[#D4AF37] px-6 py-4 relative z-50">
       <div className="max-w-6xl mx-auto flex justify-between items-center">
-        <Link to="/" className="text-xl font-bold tracking-widest flex items-center gap-2">
-          <span>🕉</span> ASTRODEV
+        <Link to="/" className="text-xl font-bold tracking-widest flex items-center gap-2.5 group">
+          <img
+            src="/favicon.png"
+            alt="AstroDev Logo"
+            className="w-8 h-8 rounded-full object-cover border border-[#D4AF37]/60 shadow-sm group-hover:scale-105 transition-transform"
+          />
+          <span>ASTRODEV</span>
         </Link>
 
         {/* Mobile Menu Button */}
