@@ -110,13 +110,21 @@ export default function PaymentSuccess() {
   const birthDate = state.birthDate || (report?.birthDate ? new Date(report.birthDate).toISOString().split('T')[0] : '—');
   const birthTime = state.birthTime || report?.birthTime || '—';
   const birthPlace = state.birthPlace || report?.birthPlace || '—';
+  const isMatching = state.serviceType === 'kundli_matching' || report?.serviceType === 'kundli_matching';
 
-  const steps = [
-    { icon: '✅', text: 'Payment Received Securely' },
-    { icon: '🔮', text: 'Pandit Ji is reading your birth chart' },
-    { icon: '📜', text: 'Your Kundli report is being prepared' },
-    { icon: '📱', text: 'Delivery to your WhatsApp & Email within 2 to 3 days' },
-  ];
+  const steps = isMatching
+    ? [
+        { icon: '✅', text: 'Payment Received Securely' },
+        { icon: '🔮', text: 'Pandit Ji is comparing both birth charts & 36 Gunas' },
+        { icon: '📜', text: 'Your Kundli Matching report is being prepared' },
+        { icon: '📱', text: 'Delivery to your WhatsApp & Email within 2 to 3 days' },
+      ]
+    : [
+        { icon: '✅', text: 'Payment Received Securely' },
+        { icon: '🔮', text: 'Pandit Ji is reading your birth chart' },
+        { icon: '📜', text: 'Your Kundli report is being prepared' },
+        { icon: '📱', text: 'Delivery to your WhatsApp & Email within 2 to 3 days' },
+      ];
 
   return (
     <div className="min-h-screen bg-[#F5F2E9] flex flex-col items-center justify-center px-4 py-10">
@@ -149,10 +157,14 @@ export default function PaymentSuccess() {
         </p>
         <div className="om-glow text-4xl text-[#D4AF37] mb-2" style={{ fontFamily: 'serif' }}>ॐ</div>
         <h1 className="fu2 text-2xl font-extrabold text-[#2A1B18] tracking-widest uppercase text-center">
-          Pandit Ji is Preparing<br />Your Kundli
+          {isMatching ? (
+            <>Pandit Ji is Preparing<br />Your Kundli Milan</>
+          ) : (
+            <>Pandit Ji is Preparing<br />Your Kundli</>
+          )}
         </h1>
         <p className="fu2 text-[#A68015] text-[10px] tracking-widest uppercase mt-1 font-semibold font-sans">
-          पंडितजी आपकी कुंडली तैयार कर रहे हैं
+          {isMatching ? 'पंडितजी आपका कुंडली मिलान तैयार कर रहे हैं' : 'पंडितजी आपकी कुंडली तैयार कर रहे हैं'}
         </p>
       </div>
 
